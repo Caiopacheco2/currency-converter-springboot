@@ -1,0 +1,9 @@
+# Diretórios de build
+target/
+.idea/
+.git/
+
+# Arquivos desnecessários
+*.iml
+*.log
+.DS_Store

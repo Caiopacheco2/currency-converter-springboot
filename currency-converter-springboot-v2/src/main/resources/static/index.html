@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="pt-br">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>Currency Converter • Portfolio</title>
+  <style>
+    body { font-family: system-ui, Arial, sans-serif; max-width: 720px; margin: 48px auto; padding: 0 16px; }
+    h1 { margin-bottom: 8px; }
+    .card { border: 1px solid #e5e5e5; border-radius: 12px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,.04); }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+    label { font-size: 14px; color: #444; margin-bottom: 6px; display: block; }
+    select, input { width: 100%; padding: 10px 12px; border: 1px solid #ddd; border-radius: 8px; font-size: 14px; }
+    button { padding: 10px 14px; border: 0; border-radius: 8px; background: #111827; color: white; font-weight: 600; cursor: pointer; }
+    .result { margin-top: 16px; font-size: 16px; }
+    small.muted { color: #6b7280; }
+    footer { margin-top: 28px; font-size: 12px; color: #6b7280; }
+    code { background: #f3f4f6; padding: 2px 6px; border-radius: 6px; }
+  </style>
+</head>
+<body>
+  <h1>Currency Converter</h1>
+  <p class="muted">Escolha a moeda, o valor e veja o resultado em tempo real (fonte: BCE/Frankfurter).</p>
+
+  <div class="card">
+    <div class="row">
+      <div>
+        <label for="from">De (origem)</label>
+        <select id="from"></select>
+      </div>
+      <div>
+        <label for="to">Para (destino)</label>
+        <select id="to"></select>
+      </div>
+    </div>
+
+    <div class="row">
+      <div>
+        <label for="amount">Quantidade</label>
+        <input id="amount" type="number" step="0.01" min="0" value="100"/>
+      </div>
+      <div style="display:flex;align-items:flex-end;gap:8px;">
+        <button id="convertBtn" type="button">Converter</button>
+        <button id="swapBtn" type="button" title="Inverter moedas">↔</button>
+      </div>
+    </div>
+
+    <div id="output" class="result"></div>
+    <small class="muted">Símbolos carregados de <code>/api/v1/symbols</code>.</small>
+  </div>
+
+  <footer>
+    API: <code>/api/v1/convert</code> • <code>/api/v1/symbols</code>
+  </footer>
+
+  <script>
+    const apiBase = '/api/v1';
+
+    async function loadSymbols() {
+      const res = await fetch(`${apiBase}/symbols`);
+      const data = await res.json(); // { "USD": "United States Dollar", ... }
+      const fromSel = document.getElementById('from');
+      const toSel   = document.getElementById('to');
+
+      const entries = Object.entries(data).sort((a,b) => a[0].localeCompare(b[0]));
+
+      for (const [code, name] of entries) {
+        const opt1 = document.createElement('option');
+        opt1.value = code; opt1.textContent = `${code} — ${name}`;
+        fromSel.appendChild(opt1);
+
+        const opt2 = document.createElement('option');
+        opt2.value = code; opt2.textContent = `${code} — ${name}`;
+        toSel.appendChild(opt2);
+      }
+      fromSel.value = 'BRL';
+      toSel.value   = 'USD';
+    }
+
+    async function doConvert() {
+      const from   = document.getElementById('from').value;
+      const to     = document.getElementById('to').value;
+      const amount = document.getElementById('amount').value || 0;
+
+      const url = `${apiBase}/convert?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}&amount=${encodeURIComponent(amount)}`;
+      const res = await fetch(url);
+      const data = await res.json();
+      const out = document.getElementById('output');
+
+      if (data.error) {
+        out.textContent = `Erro: ${data.error}`;
+        return;
+      }
+
+      const formatted = Number(data.result).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 6 });
+      out.textContent = `${amount} ${from} = ${formatted} ${to} (taxa: ${data.rate})`;
+    }
+
+    document.getElementById('convertBtn').addEventListener('click', doConvert);
+    document.getElementById('swapBtn').addEventListener('click', () => {
+      const fromSel = document.getElementById('from');
+      const toSel = document.getElementById('to');
+      const temp = fromSel.value;
+      fromSel.value = toSel.value;
+      toSel.value = temp;
+    });
+
+    loadSymbols();
+  </script>
+</body>
+</html>
